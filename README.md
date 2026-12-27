@@ -1,6 +1,6 @@
 # UniXNU-liuqin (Xiaomi Pad 6 Pro / 小米平板 6 Pro)
 
-[English](#english) | [简体中文](#简体中文) | [新手从零开始教程 / Step-by-Step Guide (`GUIDE.md`)](GUIDE.md)
+[English](#english) | [简体中文](#简体中文) | [新手从零开始教程 / Step-by-Step Guide (`GUIDE.md`, Chinese)](GUIDE.md)
 
 ---
 
@@ -8,23 +8,23 @@
 
 **UniXNU Format 2** device repository for **Xiaomi Pad 6 Pro** (`liuqin`, Qualcomm SM8475 / Snapdragon 8+ Gen 1, **8GB + 256GB** default SKU, adaptable to **12GB** RAM and **128GB / 512GB** storage) running **standalone iPadOS 27.0.1 (`24A446`, `arm64e`, `xnu-12377.121.6`)**.
 
-For a full step-by-step installation guide (including hard rules for AI assistants), see [GUIDE.md](GUIDE.md). For full hardware inputs and technical records, see [porting.toml](porting.toml) and [reports/build73-daily-driver.md](reports/build73-daily-driver.md).
+For a full step-by-step installation guide including hard rules for AI assistants (currently in Chinese), see [GUIDE.md](GUIDE.md). For historical **12GB + 512GB** bring-up inputs and the Build 73 verification baseline, see [porting.toml](porting.toml) and [reports/build73-daily-driver.md](reports/build73-daily-driver.md) (note: `main` now defaults to 8GB + 256GB / 200 GiB / `liuqin-b91`).
 
 ### Hardware Status (`ipados-27.0.1-24A446`)
 
 | Subsystem | Status | Notes |
 | --- | --- | --- |
 | **UEFI & Standalone Boot** | Verified | `uefi-sheng` (`WaipioPkg`) + `SimpleFbDxe`, Android v4 `boot.img` (161 MiB, fits 192 MiB `boot_a`), boots on HyperOS without vendor DXE blobs |
-| **CPU & Deep Sleep** | Verified | 8-core SMP, `armcpu-edge=1` + `armcpu-self-ipi=1` + `platform-sleep=1` enabled by default; kernel also supports opt-in Phase 3A–3D power-saving boot-args (`armcpu-psci-idle=1`, `disp-standby=3`, `gpu-ifpc=1`, `wifi-aspm=1`; keep total `boot-args < 1020` bytes), verified on hardware for **2h45m uninterrupted deep sleep with 0 false wakeups (standby drain reduced from `8.58%/h` to `~4.7%/h`)** |
-| **Storage (UFS 3.1) & Files** | Verified | `ShengUfs` LUN 0, verified OS/SystemOS/App Cryptex + persistent APFS Data (`data-persist=2`; default 256 GB SKU `last_lba = 61731834`); **Files.app & DocumentPicker crash fixed (#4)** |
-| **Display & Backlight** | Verified | 1800×2880 flicker-free GPU presentation (`dpu-scanout=0`, `fb-gpu=1`) + KTZ8866 brightness slider & automatic wake backlight restore across repeated lock/wake cycles (#1) |
-| **GPU (Adreno 730)** | Verified | GMU 730.1 + ZAP + Turnip/Metal + 13-level GPU DCVS (`gpu-dcvs=1`) + `gpu-ifpc=1` + `gpu-prime=0` (fixes `backboardd` Jetsam/respring, #5) + **`ir3-debug=noaliastex` fixing screen mosaic/artifacts** |
-| **Touch, Stylus & Buttons** | Verified | Novatek NT36532 dual-cascade multi-touch (`touch-fw=1` Tianma / `touch-fw=0` CSOT) + post-wake TDDI reload + **touch-first composite HID descriptor eliminating intermittent touch freeze (#14)** + PMIC power/volume buttons & screenshot; **WGP / Lenovo Xiaoxin stylus verified** (positioning/rotation, pressure, tilt, hover preview, palm rejection, dual side buttons; Xiaomi 2nd Gen pen testing open in #11) |
-| **Wi-Fi (QCA6490 / WCN6855)** | Verified | PCIe0 + MHI + `ath11k`, **WMM/A-MPDU 64-frame RX BA + REO hash (~50.9 Mbps)**, Control Center toggle fixed (#6), **screen-off 30s STA Keepalive + HW Data Filter (`0x3`) + ARP Offload + PCIe ASPM L1** (0 disconnects across deep sleep) |
-| **Bluetooth (QCA6490)** | Verified | QCA6490 UART20 (`QcaBluetooth`), BLE & Classic pairing and audio playback verified (auto audio-route switch on connect is WIP, #13) |
+| **CPU & Deep Sleep** | Verified | 8-core SMP, `armcpu-edge=1` + `armcpu-self-ipi=1` + `platform-sleep=1` enabled by default; kernel also supports opt-in Phase 3A–3D power-saving boot-args (`armcpu-psci-idle=1`, `disp-standby=3`, `gpu-ifpc=1`, `wifi-aspm=1` — note default `board.toml` is already 964 B vs the **`< 980` B** `kernel_args` budget, so trim non-essential args before adding them), verified on hardware for **2h45m uninterrupted deep sleep with 0 false wakeups (standby drain reduced from `8.58%/h` to `~4.7%/h`)** |
+| **Storage (UFS 3.1) & Files** | Verified | `ShengUfs` LUN 0, verified OS/SystemOS/App Cryptex + persistent APFS Data (`data-persist=2`; default 256 GB SKU `last_lba = 61731834`); **Files.app & DocumentPicker crash fixed ([#4](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/4))** |
+| **Display & Backlight** | Verified | 1800×2880 flicker-free GPU presentation (`dpu-scanout=0`, `fb-gpu=1`) + KTZ8866 brightness slider & automatic wake backlight restore across repeated lock/wake cycles ([#1](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/1)) |
+| **GPU (Adreno 730)** | Verified | GMU 730.1 + ZAP + Turnip/Metal + 13-level GPU DCVS (`gpu-dcvs=1`) + `gpu-ifpc=1` + `gpu-prime=0` (fixes `backboardd` Jetsam/respring, [#5](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/5)) + **`ir3-debug=noaliastex` fixing screen mosaic/artifacts** |
+| **Touch, Stylus & Buttons** | Verified | Novatek NT36532 dual-cascade multi-touch (`touch-fw=1` Tianma / `touch-fw=0` CSOT) + post-wake TDDI reload + **touch-first composite HID descriptor eliminating intermittent touch freeze ([#14](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/14))** + PMIC power/volume buttons & screenshot; **WGP / Lenovo Xiaoxin stylus verified** (positioning/rotation, pressure, tilt, hover preview, palm rejection, dual side buttons; Xiaomi 2nd Gen pen testing open in [#11](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/11)) |
+| **Wi-Fi (QCA6490 / WCN6855)** | Verified | PCIe0 + MHI + `ath11k`, **WMM/A-MPDU 64-frame RX BA + REO hash (~50.9 Mbps)**, Control Center toggle fixed ([#6](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/6)), **screen-off 30s STA Keepalive + HW Data Filter (`0x3`) + ARP Offload + PCIe ASPM L1** (0 disconnects across deep sleep) |
+| **Bluetooth (QCA6490)** | Verified | QCA6490 UART20 (`QcaBluetooth`), BLE & Classic pairing and audio playback verified (auto audio-route switch on connect is WIP, [#13](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/13)) |
 | **Audio & Media Playback** | Verified | 4×CS35L41 quad speakers + WCD938x mic (`audio=5`) + `ShengAudio.driver` HAL + **`LiuqinAudioSession.dylib`** (clamps WebKit `preferredIOBufferDuration <= 1024/48000s` on 19.2 MHz timer); **Photos App, Voice Memos & Safari web video+audio verified smooth** |
 | **Thermal, Battery & USB** | Verified | SM8475 TSENS thermal pressure + ADSP PMIC GLINK battery telemetry + DWC3 USB OTG (`usbmux` / `pymobiledevice3` live sideload & syslog) |
-| **Known Limitations (WIP)** | In Progress | OpenGL ES (`CAEAGLLayer`) apps (e.g. VLC, Bilibili mobile) black video (#3); high-load UI smoothness / 8GB tuning (#12); Bluetooth auto audio-route switch (#13); fast charging above ~8W (#7); cameras (#8); 4:3 viewport in some 3rd-party apps (#10); no VPU2 HW video decode or ADSP gyro yet (use AssistiveTouch Rotate) |
+| **Known Limitations (WIP)** | In Progress | OpenGL ES (`CAEAGLLayer`) apps (e.g. VLC, Bilibili mobile) black video ([#3](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/3)); high-load UI smoothness / 8GB tuning ([#12](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/12)); Bluetooth auto audio-route switch ([#13](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/13)); fast charging above ~8W ([#7](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/7)); cameras ([#8](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/8)); 4:3 viewport in some 3rd-party apps ([#10](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/10)); no VPU2 HW video decode or ADSP gyro yet (use AssistiveTouch Rotate) |
 
 ### Panel Vendor Note (`touch-fw`)
 
@@ -37,7 +37,7 @@ Using the wrong vendor firmware causes left/right half-screen touch inversion; s
 ### RAM / Storage SKU Adaptation & Troubleshooting (12GB / 128GB / 512GB)
 
 - **12GB + 256GB units**: You can boot this repo's default **8GB + 256GB `boot.img`** directly in RAM first (it will simply use the 8GB memory map initially) to confirm your device boots cleanly. To enable the full **12GB** memory map, run `git revert 88c8612` so all three coupled files (`board.toml`, `dts/liuqin.dts`, and `MemoryMapLib.c`) revert together — **do not manually edit only one of them**, or XNU will reboot right after the DarwinBoot green bar. If `board.toml` reports a merge conflict during revert, simply change `owned_memory_size` from `"0x100000000"` back to `"0x180000000"` and keep all other newer lines unchanged.
-- **128GB / 512GB storage**: Dynamically look up `/dev/block/by-name/userdata` and update `[userdata]` (`last_lba`) and `data_gib` (`≈ total userdata GiB - 25`) in `board.toml` — **and you MUST ALSO update the hardcoded `--gib 200` (matching `data_gib`) and Data seed cache key (`liuqin-data-seed-v2-200g-24A446`) in `.github/workflows/macos-build.yml`** (the seed builder ignores `board.toml`'s `data_gib`; leaving `--gib 200` on a 128GB device produces a 200 GiB Data container larger than the entire `userdata` partition so Data fails to mount — do not flash until both are updated; see [GUIDE.md](GUIDE.md)). Keep `kernel_args` under the 1020-byte UEFI limit, keep `ir3-debug=noaliastex` and `gpu-prime=0`, and never alter `log-reserve`, `log=`, or `data-persist`.
+- **128GB / 512GB storage**: Dynamically look up `/dev/block/by-name/userdata` and update `[userdata]` (`last_lba`) and `data_gib` (`≈ total userdata GiB - 25`) in `board.toml` — **and you MUST ALSO update the hardcoded `--gib 200` (matching `data_gib`) and Data seed cache key/dir (`liuqin-data-seed-v2-200g-24A446` in `.github/workflows/macos-build.yml`, and `data-seed-v2-200g` in `codemagic.yaml` if used)** (the seed builder ignores `board.toml`'s `data_gib`; leaving `--gib 200` on a 128GB device produces a 200 GiB Data container larger than the entire `userdata` partition so Data fails to mount — do not flash until both are updated; see [GUIDE.md](GUIDE.md)). Keep `board.toml` `kernel_args` under the **`980`-byte** safe budget (commit `053dd93`), keep `ir3-debug=noaliastex` and `gpu-prime=0`, leave `log-reserve` at its 1024 MiB default (do not add/modify), and never alter `log=` or `data-persist`.
 - **Merging split `userdata` artifacts (`aa` + `ab`)**: Download both `liuqin-userdata-aa` and `liuqin-userdata-ab` (artifacts expire in 3 days) and unzip both into the **same empty folder**. Verify all `chunk-*` files against `SHA256SUMS.txt`, then concatenate **only `chunk-*` in numerical order** (do **not** include `userdata-root.json` or `SHA256SUMS.txt`):
   - Windows CMD: check `dir /b chunk-*`, then run `copy /b chunk-00+chunk-01+... userdata.img` (include all chunks in order; do not run `copy /b` directly in PowerShell)
   - macOS / Linux: `cat chunk-* > userdata.img`
@@ -57,7 +57,7 @@ Using the wrong vendor firmware causes left/right half-screen touch inversion; s
 ### Developer Debugging Options (Opt-in)
 
 - **Apple DeveloperDiskImage & Remote Control**: Mounting the official `DeveloperDiskImage` (`pymobiledevice3 mounter auto-mount`), remote screenshots (`dvt screenshot`), app launch (`dvt launch`), and native HID touch input (`core-device hid tap`) work out of the box, with a stable Wi-Fi MAC / UDID across reboots (no repeated "Trust This Computer" prompts).
-- **Auto-Reboot to Fastboot (`reboot-fastboot=1`, off by default)**: Disabled in `board.toml` so daily-driver builds reboot normally. For unattended local testing, append `reboot-fastboot=1` to `boot-args` (for example in your local test image's `unixnu.toml`): this pre-arms the PMIC SDAM `0x48` bootloader flag so `pymobiledevice3 diagnostics restart` (or a kernel panic) automatically lands back in Fastboot without pressing volume buttons.
+- **Auto-Reboot to Fastboot (`reboot-fastboot=1`, off by default)**: Disabled in `board.toml` so daily-driver builds reboot normally. For unattended local testing, append `reboot-fastboot=1` to `board.toml` `kernel_args` (or inside a built test image's `\EFI\UniXNU\unixnu.toml` `boot-args`): this pre-arms the PMIC SDAM `0x48` bootloader flag so `pymobiledevice3 diagnostics restart` (or a kernel panic) automatically lands back in Fastboot without pressing volume buttons.
 
 ---
 
@@ -65,23 +65,24 @@ Using the wrong vendor firmware causes left/right half-screen touch inversion; s
 
 **小米平板 6 Pro**（`liuqin`，骁龙 8+ Gen 1 / SM8475，本仓库默认适配 **8GB + 256GB**，可按需适配 **12GB** 内存及 **128GB / 512GB** 存储）的 **UniXNU Format 2** 设备仓库，运行独立 **iPadOS 27.0.1 (`24A446`, `arm64e`, `xnu-12377.121.6`)**。
 
-> 📖 **完整从零开始刷机教程与 AI 助手防翻车规则，请先阅读：[GUIDE.md](GUIDE.md)**。
+> 📖 **完整从零开始刷机教程与 AI 助手防翻车规则，请先阅读：[GUIDE.md](GUIDE.md)**。  
+> 历史 12GB + 512GB 初期适配记录与 Build 73 历史验证报告见 [porting.toml](porting.toml) 和 [reports/build73-daily-driver.md](reports/build73-daily-driver.md)（当前 `main` 默认已切至 8GB + 256GB / 200 GiB / `liuqin-b91`）。
 
 ### 硬件与功能状态（真机实测）
 
 | 子系统 | 状态 | 说明 |
 | --- | --- | --- |
-| **UEFI 与独立启动** | 已验证 | `uefi-sheng` + Android v4 `boot.img`（161 MiB，可写入 192 MiB `boot_a`），HyperOS 底层直接启动 |
-| **CPU 与深度休眠** | 已验证 | 8 核 SMP，默认启用 `platform-sleep=1`；内核同时支持按需追加 Phase 3A–3D 省电参数（`armcpu-psci-idle=1`、`disp-standby=3`、`gpu-ifpc=1`、`wifi-aspm=1`，注意 `boot-args` 总长 `< 1020` 字节），**实测连续深睡 2h45m 零误唤醒，待机掉电从 `8.58%/h` 降至 `~4.7%/h`** |
-| **UFS 3.1 存储与文件** | 已验证 | `ShengUfs` + APFS 持久化数据卷（`data-persist=2`，默认配置为 256 GB 分区 `last_lba = 61731834`）；**「文件」App 及 DocumentPicker 闪退已修复（#4）** |
-| **屏幕与背光** | 已验证 | 1800×2880 GPU 合成显示 + KTZ8866 亮度调节（多次锁屏唤醒后调节正常，#1）+ 唤醒自动恢复背光 |
-| **GPU（Adreno 730）** | 已验证 | Turnip / Metal + 13 档 GPU DCVS + `gpu-ifpc=1` + `gpu-prime=0`（修复 `backboardd` Jetsam 注销，#5）+ **`ir3-debug=noaliastex` 修复画面花屏/马赛克** |
-| **触控、手写笔与按键** | 已验证 | NT36532 双级联触控（天马屏 `touch-fw=1` / 华星屏 `touch-fw=0`）+ 唤醒自动重载 + **触控优先复合 HID 描述符根治偶发触控假死（#14）** + 电源/音量实体键与截屏；**联想小新 / WGP 协议触控笔已验证**（定位/旋转对齐、压感、悬停预览、倾斜、防误触、双侧键映射；小米原装二代笔共测见 #11） |
-| **Wi-Fi（WCN6855）** | 已验证 | `ath11k` + **WMM/A-MPDU 64 帧 RX BA + REO 路由修复（~50.9 Mbps）**，控制中心连接异常已修（#6），**息屏 30 秒 STA Keepalive + 硬件杂波过滤（`0x3`）+ ARP 卸载 + PCIe ASPM L1**（深睡唤醒零断连） |
-| **蓝牙（QCA6490）** | 已验证 | UART20 `QcaBluetooth`，BLE 与经典蓝牙配对及耳机播放正常（连接后自动切换音频输出待修复，#13） |
-| **音频与视频播放** | 已验证 | 四扬声器 + 板载麦克风（`audio=5`）+ `ShengAudio.driver` + **`LiuqinAudioSession.dylib`**（将 WebKit `preferredIOBufferDuration` 钳制在 `<= 1024/48000 s`，解决 19.2 MHz 定时器下 RT 超限卡死）；**照片 App、语音备忘录与 Safari 网页视频（如抖音）均已验证音画同步流畅播放** |
+| **UEFI 与独立启动** | 已验证 | `uefi-sheng`（`WaipioPkg`）+ `SimpleFbDxe` + Android v4 `boot.img`（161 MiB，可写入 192 MiB `boot_a`），HyperOS 底层直接启动 |
+| **CPU 与深度休眠** | 已验证 | 8 核 SMP，默认启用 `armcpu-edge=1` + `armcpu-self-ipi=1` + `platform-sleep=1`；内核同时支持按需追加 Phase 3A–3D 省电参数（`armcpu-psci-idle=1`、`disp-standby=3`、`gpu-ifpc=1`、`wifi-aspm=1`；注意当前默认 `board.toml` 已占 964 B，距离 **`< 980 B`** 安全上限仅余 ~16 B，追加前需先裁减非关键参数），**实测连续深睡 2h45m 零误唤醒，待机掉电从 `8.58%/h` 降至 `~4.7%/h`** |
+| **UFS 3.1 存储与文件** | 已验证 | `ShengUfs` LUN 0 + APFS 持久化数据卷（`data-persist=2`，默认配置为 256 GB 分区 `last_lba = 61731834`）；**「文件」App 及 DocumentPicker 闪退已修复（[#4](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/4)）** |
+| **屏幕与背光** | 已验证 | 1800×2880 无闪烁 GPU 合成显示（`dpu-scanout=0`、`fb-gpu=1`）+ KTZ8866 亮度调节（多次锁屏唤醒后调节正常，[#1](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/1)）+ 唤醒自动恢复背光 |
+| **GPU（Adreno 730）** | 已验证 | GMU 730.1 + ZAP + Turnip / Metal + 13 档 GPU DCVS + `gpu-ifpc=1` + `gpu-prime=0`（修复 `backboardd` Jetsam 注销，[#5](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/5)）+ **`ir3-debug=noaliastex` 修复画面花屏/马赛克** |
+| **触控、手写笔与按键** | 已验证 | NT36532 双级联触控（天马屏 `touch-fw=1` / 华星屏 `touch-fw=0`）+ 唤醒自动重载 + **触控优先复合 HID 描述符根治偶发触控假死（[#14](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/14)）** + 电源/音量实体键与截屏；**联想小新 / WGP 协议触控笔已验证**（定位/旋转对齐、压感、悬停预览、倾斜、防误触、双侧键映射；小米原装二代笔共测见 [#11](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/11)） |
+| **Wi-Fi（QCA6490 / WCN6855）** | 已验证 | PCIe0 + MHI + `ath11k` + **WMM/A-MPDU 64 帧 RX BA + REO 路由修复（~50.9 Mbps）**，控制中心连接异常已修（[#6](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/6)），**息屏 30 秒 STA Keepalive + 硬件杂波过滤（`0x3`）+ ARP 卸载 + PCIe ASPM L1**（深睡唤醒零断连） |
+| **蓝牙（QCA6490）** | 已验证 | UART20 `QcaBluetooth`，BLE 与经典蓝牙配对及耳机播放正常（连接后自动切换音频输出待修复，[#13](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/13)） |
+| **音频与视频播放** | 已验证 | 4×CS35L41 四扬声器 + WCD938x 麦克风（`audio=5`）+ `ShengAudio.driver` + **`LiuqinAudioSession.dylib`**（将 WebKit `preferredIOBufferDuration` 钳制在 `<= 1024/48000 s`，解决 19.2 MHz 定时器下 RT 超限卡死）；**照片 App、语音备忘录与 Safari 网页视频（如抖音）均已验证音画同步流畅播放** |
 | **温控、电池与 USB** | 已验证 | SM8475 温控 + PMIC 电量读取 + USB OTG（支持 `usbmux` / `pymobiledevice3` 侧载 IPA 与实时抓日志） |
-| **已知待修复问题** | 进行中 | VLC / 哔哩哔哩客户端等 OpenGL ES (`CAEAGLLayer`) 视频黑屏（#3）；高负载流畅度与 8GB 优化（#12）；蓝牙耳机连接不自动切音频（#13）；67W 快充握手限流（#7）；前后摄像头（#8）；部分第三方 App 4:3 上下黑条（#10）；暂未实现 VPU2 硬解与陀螺仪（可用辅助触控旋转屏幕） |
+| **已知待修复问题** | 进行中 | VLC / 哔哩哔哩客户端等 OpenGL ES (`CAEAGLLayer`) 视频黑屏（[#3](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/3)）；高负载流畅度与 8GB 优化（[#12](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/12)）；蓝牙耳机连接不自动切音频（[#13](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/13)）；高于 ~8W 的快充握手限流（[#7](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/7)）；前后摄像头（[#8](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/8)）；部分第三方 App 4:3 上下黑条（[#10](https://github.com/jcs66/UniXNU-liuqin-ipados27/issues/10)）；暂未实现 VPU2 硬解与陀螺仪（可用辅助触控旋转屏幕） |
 
 ### 屏幕厂商说明（`touch-fw`）
 
@@ -94,7 +95,7 @@ Using the wrong vendor firmware causes left/right half-screen touch inversion; s
 ### 12GB / 其他内存与容量适配及防踩坑
 
 - **12+256 机型**：可以直接先用本仓库默认的 **8+256 版 `boot.img`** 纯内存开机验证（只是先按 8GB 内存表运行），确认能正常进桌面再调内存。如需开启完整 **12GB 内存**，请直接执行 `git revert 88c8612`，让 `board.toml`、`dts/liuqin.dts`、`MemoryMapLib.c` 三件套同步还原为 12GB 内存表——**切勿手动只改其中一两个文件**，否则会在 DarwinBoot 顶部绿条刚出现时直接重启进 Recovery。若 revert 过程中 `board.toml` 提示冲突，只需把 `owned_memory_size` 从 `"0x100000000"` 改回 `"0x180000000"`，其余保留最新内容即可。
-- **128GB / 512GB 存储**：通过 `/dev/block/by-name/userdata` 动态查出实际分区几何信息并修改 `board.toml` 中的 `[userdata]`（`last_lba`）和 `data_gib`（约等于 `userdata 总 GiB - 25`）——**同时必须把 `.github/workflows/macos-build.yml` 中写死的 `--gib 200` 改成与 `data_gib` 相同的整数值，并更换缓存 key（`liuqin-data-seed-v2-200g-24A446`）**（种子脚本不读 `data_gib`，128GB 机型若未改工作流会打出比分区还大的 200 GiB Data 容器导致 Data 挂载失败，未改前严禁刷入；详见 [GUIDE.md](GUIDE.md)）。注意保持 `kernel_args` 总长 `< 1020` 字节，保留 `ir3-debug=noaliastex` 与 `gpu-prime=0`，且**严禁增删或修改 `log-reserve`、`log=` 和 `data-persist`**。
+- **128GB / 512GB 存储**：通过 `/dev/block/by-name/userdata` 动态查出实际分区几何信息并修改 `board.toml` 中的 `[userdata]`（`last_lba`）和 `data_gib`（约等于 `userdata 总 GiB - 25`）——**同时必须把 `.github/workflows/macos-build.yml`（及 `codemagic.yaml`，如使用）中写死的 `--gib 200` 改成与 `data_gib` 相同的整数值，并更换缓存 key/目录（`liuqin-data-seed-v2-200g-24A446` / `data-seed-v2-200g`）**（种子脚本不读 `data_gib`，128GB 机型若未改工作流会打出比分区还大的 200 GiB Data 容器导致 Data 挂载失败，未改前严禁刷入；详见 [GUIDE.md](GUIDE.md)）。注意保持 `board.toml` 的 `kernel_args` 总长 **`< 980` 字节**（commit `053dd93`），保留 `ir3-debug=noaliastex` 与 `gpu-prime=0`，`log-reserve` 保持默认 1024 MiB（切勿显式添加或修改），且**严禁增删或修改 `log=` 和 `data-persist`**。
 - **合并 `userdata` 分卷（`aa` + `ab`）**：下载 `liuqin-userdata-aa` 和 `liuqin-userdata-ab`（产物仅保留 3 天），全部解压到**同一个空文件夹**，先用 `SHA256SUMS.txt` 校验所有 `chunk-*`，再**只按数字顺序**二进制合并 `chunk-*`（切勿混入 `userdata-root.json` 或 `SHA256SUMS.txt`）：
   - Windows CMD：先 `dir /b chunk-*` 查看全部分块，再执行 `copy /b chunk-00+chunk-01+... userdata.img`（不要在 PowerShell 中直接跑 `copy /b`）
   - macOS / Linux：`cat chunk-* > userdata.img`
@@ -114,11 +115,11 @@ Using the wrong vendor firmware causes left/right half-screen touch inversion; s
 ### 开发者调试选项（默认关闭，按需开启）
 
 - **官方开发者镜像与远程调试**：开箱支持通过 `pymobiledevice3` 自动挂载官方 `DeveloperDiskImage`（`mounter auto-mount`），进行远程截屏（`dvt screenshot`）、启动应用（`dvt launch`）和原生点击控制（`core-device hid tap`）；同时已固定 Wi-Fi 网卡 MAC 地址，重启后设备 UDID 不再变化，无需重复点击「信任此电脑」。
-- **重启自动进 Fastboot（`reboot-fastboot=1`，默认关闭）**：`board.toml` 中默认**不开启**，不影响日常正常重启。如果你在做自动化调试、希望免按音量键自动回到 Fastboot，可在本地测试镜像的启动参数（如 `unixnu.toml` 的 `boot-args`）中手动追加 `reboot-fastboot=1`——开启后会在开机阶段预写高通 PMIC SDAM `0x48` 引导标记，之后执行 `pymobiledevice3 diagnostics restart`（或内核异常重启）都会自动落回 Fastboot 模式。
+- **重启自动进 Fastboot（`reboot-fastboot=1`，默认关闭）**：`board.toml` 中默认**不开启**，不影响日常正常重启。如果你在做自动化调试、希望免按音量键自动回到 Fastboot，可在 `board.toml` 的 `kernel_args`（或已打包测试镜像内 `\EFI\UniXNU\unixnu.toml` 的 `boot-args`）中手动追加 `reboot-fastboot=1`——开启后会在开机阶段预写高通 PMIC SDAM `0x48` 引导标记，之后执行 `pymobiledevice3 diagnostics restart`（或内核异常重启）都会自动落回 Fastboot 模式。
 
 ## References / 参考链接
 
 - [从零开始刷机教程与 AI 防翻车规则 (`GUIDE.md`)](GUIDE.md)
 - [UniXNU Documentation](https://unixnu.com/)
-- [Device Porting Record (`porting.toml`)](porting.toml)
-- [Build 73 Verification Report](reports/build73-daily-driver.md)
+- [Device Porting Record (`porting.toml`, historical 12GB+512GB baseline)](porting.toml)
+- [Build 73 Verification Report (historical 12GB+512GB baseline)](reports/build73-daily-driver.md)
