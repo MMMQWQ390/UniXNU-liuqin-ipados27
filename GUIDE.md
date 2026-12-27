@@ -13,15 +13,15 @@
 1. **禁止手改单个 12GB 内存文件**：8GB 与 12GB 内存表由 **3 个文件强绑定**（`board.toml`、`dts/liuqin.dts`、`MemoryMapLib.c`，见 commit `88c8612`）。
    - 12+256 机型**可以先直接用默认 8+256 的 `boot.img` 纯内存开机验证**（仅暂时按 8GB 运行）；
    - 需要完整 12GB 时，必须执行 `git revert 88c8612` 同步还原三件套（若 `board.toml` 冲突，仅将 `owned_memory_size` 从 `"0x100000000"` 改为 `"0x180000000"`，其余保留最新）。**严禁 AI 自行编造内存基址或漏改 `dts/liuqin.dts` / `MemoryMapLib.c`。**
-2. **禁止让 `kernel_args` 超过 1020 字节，禁止删关键参数**：修改 `board.toml` 时，`kernel_args` 拼接后的总长度必须 `< 1020` 字节（UEFI 命令行上限 1024 字节）；**严禁删除** `ir3-debug=noaliastex`（防花屏）、`gpu-prime=0`（防 `backboardd` 崩溃）、`touch-fw=0/1`（屏幕固件）。
+2. **禁止让 `kernel_args` 超过 1020 字节，禁止删改关键参数**：修改 `board.toml` 时，`kernel_args` 拼接后的总长度必须 `< 1020` 字节（UEFI 命令行上限 1024 字节）；**严禁删除** `ir3-debug=noaliastex`（防花屏）、`gpu-prime=0`（防 `backboardd` 崩溃）、`touch-fw=0/1`（屏幕固件）；**严禁增删或修改** `log-reserve`、`log=` 以及 `data-persist` 的值（变动会导致 Data store 位置偏移或模式改变，使已有数据盘被当成空白盘）。
 3. **禁止直接 `fastboot flash boot` 测未经验证的镜像**：任何新编译的 `boot.img` 必须先用 `fastboot --set-active=a` + `fastboot boot boot.img` **纯内存引导**测试进桌面；确认稳定后才能刷入 `boot_a`。
 4. **禁止误清数据 / 误启原厂 HyperOS**：
    - 本仓库默认配置（`data-persist=2` + CI 预置 Data 种子）**全新安装也无需 `data-reset=1`**；已有数据后更**严禁**再带 `data-reset=1`（会清空整个 APFS 数据盘）；
    - **高危警告**：在第 3 步刷入 iPadOS `userdata.img` 之后、第 5 步刷入 `boot_a` 之前，`boot_a` 里仍是原厂 HyperOS。此时**任何一次崩溃自动重启、手动重启、或耗尽电量插电自动开机，都会进入 HyperOS 并覆盖 `userdata` 分区头部（`SHNGROOT`），直接写坏 iPadOS 数据盘**；
    - 若测试失败或重启，务必第一时间长按 `音量下` 拦进 Fastboot；如掉进小米 Recovery，**严禁**点击「清除数据」，直接长按 `电源键 + 音量下` 返回 Fastboot。
-5. **禁止编造 `userdata` 分区参数或拼接命令**：
+5. **禁止编造 `userdata` 分区参数、拼接命令，或漏改工作流 Data 种子大小**：
    - 拼接 `userdata` 时，只能按数字顺序合并解压后的 `chunk-00`、`chunk-01`… 分块文件，**严禁把 `.json` / `SHA256SUMS.txt` 或未解压的 zip 拼进镜像**；
-   - 适配 128GB / 512GB 时，必须通过 `/dev/block/by-name/userdata` 动态查出真实节点并实测起始扇区与总字节数来计算 `last_lba`，不得硬编码 `sda35` 或猜测数值。
+   - 适配 128GB / 512GB 时，必须通过 `/dev/block/by-name/userdata` 动态查出真实节点并实测起始扇区与总字节数来计算 `last_lba`；**并且必须同步修改 `.github/workflows/macos-build.yml` 里写死的 `--gib 200` 与缓存 key**（种子构建脚本不读取 `board.toml` 里的 `data_gib`，`--gib` 必须与 `data_gib` 取同一个值），未改工作流前严禁为 128GB 机型刷入或引导。
 
 ---
 
@@ -40,7 +40,7 @@
 4. **确认内存与存储规格**：
    - **8+256**：无需改任何配置，直接用本仓库默认配置编译；
    - **12+256**：可先直接用默认 8+256 `boot.img` 测通进桌面，再按下方「12GB 适配」还原完整内存；
-   - **128GB / 512GB**：需先在安卓/Recovery 下动态查清 `userdata` 的 4 KiB `last_lba` 再改 `board.toml`。
+   - **128GB / 512GB**：需先在安卓/Recovery 下动态查清 `userdata` 的 4 KiB `last_lba` 改 `board.toml`，**并同步修改 `.github/workflows/macos-build.yml` 里的 `--gib` 和缓存 key**（详见下方「128GB / 512GB 存储适配」）。
 
 ---
 
@@ -48,7 +48,7 @@
 
 在刷入任何东西之前，务必先做好以下三件事并妥善保存到电脑：
 
-1. **记录当前 HyperOS 完整版本号**（平板「设置 → 我的设备 → 全部参数」中查看，例如 `OS1.0.x.0.UMYCNXM`）；
+1. **记录当前 HyperOS 完整版本号**（平板「设置 → 我的设备 → 全部参数」中查看，例如 `OS1.0.x.0.XXXCNXM`）；
 2. **备份原厂 `boot_a` 分区为 `stock_boot_a.img`**（可通过 Root `dd`、第三方 Recovery 导出，或从**与当前系统完全同版本号**的官方 HyperOS 线刷包中提取 `boot.img`——版本不匹配可能导致无法启动）；
 3. **计算并留存 `stock_boot_a.img` 的 `SHA-256` 校验值**（Windows PowerShell：`Get-FileHash stock_boot_a.img -Algorithm SHA256`；macOS/Linux：`shasum -a 256 stock_boot_a.img`），确保备份文件完整未损坏。
 
@@ -56,13 +56,20 @@
 
 ## 第 2 步：获取构建产物（`boot.img` 与 `userdata`）
 
-Fork 本仓库到你自己的 GitHub 账号，在 **Actions** 页面使用**同一份 commit** 分别运行两个工作流：
+Fork 本仓库到你自己的 GitHub 账号，在 **Actions** 页面分别运行两个工作流：
 
-1. **`.github/workflows/userdata.yml`**：产出两个压缩包产物 `liuqin-userdata-aa` 和 `liuqin-userdata-ab`。
+1. **`.github/workflows/userdata.yml`**：产出两个压缩包产物 `liuqin-userdata-aa` 和 `liuqin-userdata-ab`（内容为 `userdata-root` 系统镜像，即 OS + SystemOS）。
    - ⚠️ **产物仅保留 3 天（`retention-days: 3`）**，编译完成后请尽快下载；
    - `liuqin-userdata-aa` 解压后包含 `chunk-00`～`chunk-03`、`userdata-root.json` 和 `SHA256SUMS.txt`；`liuqin-userdata-ab` 解压后包含 `chunk-04` 及后续分块。**解压后并没有叫 `liuqin-userdata-aa` 或 `liuqin-userdata-ab` 的镜像文件！**
-2. **`.github/workflows/macos-build.yml`**：产出 `liuqin-ipados27-bootimg`（内含 `boot.img`，解压后约 161 MiB）和 `liuqin-ipados27-logs`（编译日志，排错用）。
-   - `boot.img` 内核已绑定与 `userdata` 配套的 Data 卷 UUID（`CONFIG_XNU_OWNER_DATA_VOLUME_UUID`），因此**首次安装时 `boot.img` 与 `userdata` 应来自同一个 commit**；后续若只升级内核重编 `boot.img`，请保留同一份 Data 种子 UUID，以免无法挂载已有数据盘。
+2. **`.github/workflows/macos-build.yml`**：产出 `liuqin-ipados27-bootimg`（内含 `boot.img`、`payload.json`、`kernel.json` 与 **`liuqin-data.dbr.json`**）和 `liuqin-ipados27-logs`（编译日志，排错用）。
+   - **关于 Data 种子与 UUID（后续升级必看）**：APFS Data 种子（`liuqin-data.dbr`）和它的 `uuid`（`CONFIG_XNU_OWNER_DATA_VOLUME_UUID`）**都打包在 `boot.img` 里**，并不是 `userdata.yml` 产出的。UUID 来自 GitHub Actions 的种子缓存（默认 key `liuqin-data-seed-v2-200g-24A446`），但 **GitHub Actions 缓存超过 7 天未使用会被自动清理**——下次重编就会生成全新的 Data 种子和新的 UUID！
+   - **防升级踩坑实操**：
+     1. 首次刷机成功后，务必把 `liuqin-ipados27-bootimg` 压缩包里的 **`liuqin-data.dbr.json` 保存留档**；
+     2. 以后升级内核重新编译 `boot.img` 时，先对比新旧 `liuqin-data.dbr.json` 中的 `"uuid"` 字段；
+     3. 如果 `"uuid"` **一致**，可先纯内存 `fastboot boot` 验证再刷入 `boot_a`；
+     4. 🚨 **如果 `"uuid"` 变了（说明 7 天缓存已过期）**：**默认 `data-persist=2` 镜像一律不要引导——连纯内存 `fastboot boot` 也不行！**（纯内存引导只是不写 `boot_a`，但带 `data-persist=2` 依然会打开 `userdata` 写窗口，新 UUID 遇到旧数据盘有把旧盘当空白重写导致丢数据的风险。）
+        - 如需只读检查，请单独编译一个 **`data-persist=1`**（只读模式，仅校验窗口与头部）的测试镜像再用 `fastboot boot` 引导；
+        - 否则请提前备份重要文件，按全新安装处理并接受旧数据清空。
 
 > ⚠️ 如果你修改了配置并自行编译，务必点开 `liuqin-ipados27-logs` 确认构建无报错且 `boot-args` 未超长。
 
@@ -139,7 +146,7 @@ fastboot boot boot.img
 4. **进入 iPadOS 桌面**：首次初始化约需 1–3 分钟，耐心等待即可进入桌面。
 
 > **为什么不需要 `data-reset=1`？**  
-> 本仓库 `board.toml` 默认使用 `data-persist=2`，且 `macos-build.yml` 已内置 200 GiB 的预初始化 Data 种子（`--gib 200 --skip-setup`）并绑定了 Data 卷 UUID，因此**全新安装直接用默认镜像即可进桌面，无需也不要加 `data-reset=1`**。  
+> 本仓库 `board.toml` 默认使用 `data-persist=2`，且 `macos-build.yml` 已内置预初始化 Data 种子（`--skip-setup`）并绑定了 Data 卷 UUID，因此**全新安装直接用默认镜像即可进桌面，无需也不要加 `data-reset=1`**。  
 > 只有当你明确想清空并重新初始化已有数据盘时，才应临时编译一个一次性 `data-reset=1` 镜像，**仅限用 `fastboot boot` 纯内存跑一次**（绝对不要刷入 `boot_a`），用完立刻删除该镜像。
 
 ---
@@ -169,18 +176,28 @@ fastboot reboot
    - `dts/liuqin.dts` 与 `MemoryMapLib.c` 会自动无冲突还原；
    - 如果 `board.toml` 提示冲突，打开 `board.toml` 找到 `owned_memory_size`，将其改为 `"0x180000000"`，其余行全部保留当前最新版本即可，然后 `git add board.toml && git revert --continue` 并重新运行 `macos-build.yml`。
 
-### 2. 128GB / 512GB 存储适配
-不要硬编码 `sda35`，在原厂安卓（需 Root）或第三方 Recovery 的终端中动态定位 `userdata` 并读取真实几何信息：
-```bash
-DEV=$(readlink -f /dev/block/by-name/userdata)
-PART=$(basename "$DEV")
-DISK=$(basename "$(dirname "$(readlink -f "/sys/class/block/$PART")")")
-echo "userdata node: $DEV (disk=$DISK, part=$PART)"
-cat "/sys/block/$DISK/$PART/start"    # 固定按 512B 扇区计数，除以 8 得到 4 KiB first_lba
-blockdev --getsize64 "$DEV"           # 总字节数，除以 4096 得到 4 KiB 块数
-# last_lba = first_lba + (total_bytes / 4096) - 1
-```
-将算出的 `last_lba` 和对应的 `data_gib`（留出余量）填入 `board.toml`，重新跑 `userdata.yml` 与 `macos-build.yml`。
+### 2. 128GB / 512GB 存储适配（⚠️ 必须同步改工作流 `--gib` 与缓存 key！）
+
+> 🚨 **高危提示**：`.github/workflows/macos-build.yml` 里把 Data 种子大小写死为 **`--gib 200`**，缓存 key 也写死为 `liuqin-data-seed-v2-200g-24A446`——**种子构建脚本不会读取 `board.toml` 里的 `data_gib`！**  
+> 128GB 机型的 `userdata` 分区总共只有约 100 GiB，如果只改 `board.toml` 而不改工作流，编出来的 `boot.img` 里依然装着 **200 GiB 的 Data 容器（比整个分区还大）**——虽然 `NativeUfs` 会拦截越界窗口不会写坏其他分区，但 Data 卷会直接挂载失败进不了桌面。**未改工作流前严禁刷入或引导！**
+
+请按以下两步完整适配：
+
+1. **动态实测 `userdata` 分区几何信息**（不要硬编码 `sda35`）：在原厂安卓（需 Root）或第三方 Recovery 终端中运行：
+   ```bash
+   DEV=$(readlink -f /dev/block/by-name/userdata)
+   PART=$(basename "$DEV")
+   DISK=$(basename "$(dirname "$(readlink -f "/sys/class/block/$PART")")")
+   echo "userdata node: $DEV (disk=$DISK, part=$PART)"
+   cat "/sys/block/$DISK/$PART/start"    # 固定按 512B 扇区计数，除以 8 得到 4 KiB first_lba
+   blockdev --getsize64 "$DEV"           # 总字节数，除以 4096 得到 4 KiB 块数
+   # last_lba = first_lba + (total_bytes / 4096) - 1
+   ```
+   将算出的 `last_lba` 和 `data_gib` 填入 `board.toml`。**`data_gib` 推荐算法**：以已验证的 256GB 机型为参照（`userdata` 224.97 GiB 对应 `200`），取 **`data_gib ≈ 实测 userdata 总 GiB - 25`**（向下取整，留出 OS/SystemOS 与日志余量；例如 128GB 若实测约 100 GiB 可取 `75`，512GB 参考工作流注释可取 `440`）。
+2. **同步修改 `.github/workflows/macos-build.yml` 中的种子大小与缓存 key**：
+   - 把工作流中两处 `--gib 200`（`Prepare Data seed` 步骤）全部改为**与 `board.toml` 中 `data_gib` 相同的整数值**（`--gib <目标GiB>`）；
+   - 把两处缓存 `key`（`Restore cached Data seed` 和 `Save Data seed cache` 步骤）从 `liuqin-data-seed-v2-200g-24A446` 改为新的唯一 key（例如 `liuqin-data-seed-v2-<目标GiB>g-24A446`），防止 Actions 误复用 200 GiB 旧缓存；
+   - 保存后重新运行 `userdata.yml` 与 `macos-build.yml`，并在 `liuqin-ipados27-bootimg` 里的 `liuqin-data.dbr.json` 中核对 `"bytes"` 确认已生效后，再按第 4 步先纯内存验证。
 
 ---
 
@@ -191,6 +208,7 @@ blockdev --getsize64 "$DEV"           # 总字节数，除以 4096 得到 4 KiB 
 | **顶部绿条刚出就秒重启，掉进小米 Recovery** | 还没到读 `userdata` 的阶段，内核刚接管就崩了。常见原因：AI 手改 12GB 内存表漏改文件、`kernel_args` 超 1020 字节、或编译有报错 | **别点 Recovery 里的「清除数据」，也别放任重启进 HyperOS**！长按 `电源+音量下` 回 Fastboot，先用仓库默认 8+256 `boot.img` 执行 `fastboot boot` 排查；确认 12GB 是用 `git revert 88c8612` 改的 |
 | **刷入 `userdata.img` 卡住或报错** | 使用了旧版或 32 位 `fastboot.exe`（不支持 >4 GiB 镜像），或拼接时混入了 `.json`/`.txt` 导致镜像损坏 | 换用最新版 64 位 Android Platform-Tools；按第 3 步重新校验 `SHA256SUMS.txt`、只拼接 `chunk-*` 并核对总字节数 |
 | **原本正常，某次重启后无法进 iPadOS** | 未刷 `boot_a` 时意外启动了一次原厂 HyperOS，覆盖了 `userdata` 头部（`SHNGROOT`） | 只能回 Fastboot 重新刷入 `userdata.img`；测试稳定后务必完成第 5 步刷入 `boot_a` |
+| **升级新 `boot.img` 时发现 `uuid` 变了或挂不上旧数据盘** | GitHub Actions 7 天缓存过期，重编时生成了新 Data 种子与新 UUID | 对比新旧 `liuqin-ipados27-bootimg` 里的 `liuqin-data.dbr.json` 的 `"uuid"`：**一旦变化，默认 `data-persist=2` 镜像一律不要引导（纯内存也不行，会写盘）**；如需只读检查请单独编 `data-persist=1` 镜像用 `fastboot boot` 验证，否则备份后按全新安装处理 |
 | **进桌面后左右半屏触控反转** | 屏幕厂商固件选反了（天马 vs 华星） | 在 `board.toml` 里把 `touch-fw=1` 改成 `touch-fw=0`（或反过来）重编 `boot.img` |
 | **每次重启都弹出「信任此电脑」** | 旧版镜像未固定 Wi-Fi MAC / UDID | 更新到当前 `main` 最新代码重编（已固定 MAC / UDID） |
 | **如何退回原厂 HyperOS** | 想恢复安卓日常使用（⚠️ **会清空 iPadOS 全部数据**） | 进 Fastboot 先刷回备份的原厂 `boot_a`（`fastboot flash boot_a stock_boot_a.img`），再使用 MiFlash 线刷对应版本原厂包恢复 `userdata`（右下角务必选择 **「全部删除（clean all）」**，不要误选上锁） |
