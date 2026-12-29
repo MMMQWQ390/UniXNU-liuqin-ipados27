@@ -190,7 +190,7 @@ loader = "firmware"
 title = "iPadOS 27 (liuqin)"
 dram_size = "0x80000000"
 skip_setup_tool = "scripts/seed-data-skip-setup.py"
-panic_screen = false
+panic_screen = true
 kernel_args = [
   "kt_fixed_zones=120",
   "-no_slto_panic",
@@ -214,7 +214,7 @@ kernel_args = [
   "offline-hid-home=1",
   "touch=4",
   "touch-hid=1",
-  "touch-fw=1",
+  "touch-fw=0",
   "buttons=1",
   "backlight=1",
   "cpufreq=4",
